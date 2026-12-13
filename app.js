@@ -3,6 +3,7 @@ const BUCKET = 'listing-photos';
 const PHOTO_LIMIT = 10;
 let listings = [];
 let photos = [];
+let photoIndexes = Object.create(null);
 let category = 'Todos';
 let busy = false;
 let db = null;
@@ -65,12 +66,18 @@ function render() {
   document.querySelector('#item-count').textContent = available.length + ' ' + (available.length === 1 ? 'item' : 'itens');
   document.querySelector('#empty-state').hidden = shown.length > 0;
   document.querySelector('#items-grid').innerHTML = shown.map(x => {
-    const image = x.photos[0]
-      ? '<img src="' + safe(x.photos[0]) + '" alt="' + safe(x.title) + '">'
+    const count = x.photos.length;
+    const index = count ? ((photoIndexes[x.id] || 0) % count) : 0;
+    const image = count
+      ? '<img src="' + safe(x.photos[index]) + '" alt="' + safe(x.title) + ' — foto ' + (index + 1) + '">'
       : '<div class="card-placeholder">⌂</div>';
+    const gallery = count > 1
+      ? '<button class="photo-nav photo-prev" type="button" data-photo-id="' + safe(x.id) + '" data-photo-step="-1" aria-label="Foto anterior de ' + safe(x.title) + '">‹</button>' +
+        '<button class="photo-nav photo-next" type="button" data-photo-id="' + safe(x.id) + '" data-photo-step="1" aria-label="Próxima foto de ' + safe(x.title) + '">›</button>' +
+        '<span class="photo-count">' + (index + 1) + ' / ' + count + '</span>'
+      : '';
     return '<article class="card"><div class="card-image">' + image +
-      '<span class="category-pill">' + safe(x.category) + '</span>' +
-      (x.photos.length > 1 ? '<span class="category-pill" style="left:auto;right:12px">' + x.photos.length + ' fotos</span>' : '') +
+      '<span class="category-pill">' + safe(x.category) + '</span>' + gallery +
       '</div><div class="card-body"><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
       safe(x.description) + '</p><div class="card-bottom"><span class="price">' + money(x.price) +
       '</span><a class="contact" target="_blank" rel="noopener" href="' + contactLink(x.contact, x) +
@@ -116,6 +123,15 @@ document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', ()
   document.querySelector('.filter.active')?.classList.remove('active');
   b.classList.add('active'); category = b.dataset.category; render();
 }));
+document.querySelector('#items-grid').addEventListener('click', e => {
+  const button = e.target.closest('[data-photo-step]');
+  if (!button) return;
+  const item = listings.find(x => x.id === button.dataset.photoId);
+  if (!item || item.photos.length < 2) return;
+  const current = photoIndexes[item.id] || 0;
+  photoIndexes[item.id] = (current + Number(button.dataset.photoStep) + item.photos.length) % item.photos.length;
+  render();
+});
 document.querySelector('#seller-items').addEventListener('click', async e => {
   const button = e.target.closest('[data-action]');
   if (!button || busy) return;
