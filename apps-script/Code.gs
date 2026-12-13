@@ -4,6 +4,13 @@ const MAX_PHOTOS = 10;
 const MAX_DESCRIPTION = 1000;
 const HEADERS = ['id','nome','descricao','preco','whatsapp','fotos','status','criadoEm','segredoHash','categoria'];
 
+function autorizarPermissoes() {
+  // Execute manualmente no editor para conceder ao proprietário acesso à planilha e ao Drive.
+  const spreadsheetName = SpreadsheetApp.getActiveSpreadsheet().getName();
+  const driveName = DriveApp.getRootFolder().getName();
+  return 'Permissões concedidas. Planilha: ' + spreadsheetName + '; Drive: ' + driveName;
+}
+
 function getSheet_() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   if (!spreadsheet) throw new Error('Vincule este script à planilha pelo menu Extensões > Apps Script.');
