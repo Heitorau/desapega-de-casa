@@ -198,6 +198,10 @@ function preview() {
     '<div class="preview-wrap"><img src="' + src + '" alt="Foto ' + (i+1) +
     '"><button type="button" data-remove="' + i + '" aria-label="Remover foto">×</button></div>'
   ).join('');
+  const count = document.querySelector('#photo-selection-count');
+  if (count) count.textContent = photos.length
+    ? photos.length + (photos.length === 1 ? ' foto selecionada' : ' fotos selecionadas') + ' — até 10'
+    : 'Nenhuma foto selecionada';
 }
 document.querySelector('#photo-preview').addEventListener('click', e => {
   const b = e.target.closest('[data-remove]');
