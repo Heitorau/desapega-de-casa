@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbwUSqAKpGL7zQ3-aXWU4QxMQHe7CwG-Xj8HmHOpabHrjjOwvpQPoHJbt8i-5W3MP_m0WA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxIJgSE_oXZGb6zzDgdWVQInEeL-gioPnMyu93f4xNk7LLh-M6kKOBbMG7k-pqgw3gzaw/exec';
 const OWNER_KEY = 'desapega-owner-codes-v1';
 const PHOTO_LIMIT = 10;
 let listings = [];
