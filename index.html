@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f2ec"><title>Desapega de Casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#"><span class="brand-mark">D</span> desapega <span>de casa</span></a><a class="sell-link" href="#anunciar">+ Anunciar item</a></header>
+<main>
+<section class="hero"><div><p class="eyebrow">UM NOVO LAR PARA O QUE JÁ FOI SEU</p><h1>Coisas boas<br>merecem <em>continuar.</em></h1><p class="hero-text">Encontre algo especial por aqui — ou anuncie o que está pronto para seguir em frente.</p><a class="primary-button" href="#anunciar">Anunciar uma coisa <span>↗</span></a></div><div class="hero-art" aria-label="Ilustração de objetos para casa"><div class="sun"></div><div class="plant">✳</div><div class="vase"></div><div class="book book-one"></div><div class="book book-two"></div><div class="label">feito para<br>circular <span>↗</span></div></div><div class="hero-note"><span>✳</span> garimpos com história</div></section>
+<section class="listing-section"><div class="section-heading"><div><p class="eyebrow">ACHADOS DE CASA</p><h2>À procura de um novo dono<span>.</span></h2></div><span class="item-count" id="item-count">0 itens</span></div>
+<div class="filters" aria-label="Filtrar por categoria"><button class="filter active" data-category="Todos">Tudo</button><button class="filter" data-category="Móveis">Móveis</button><button class="filter" data-category="Decoração">Decoração</button><button class="filter" data-category="Eletrônicos">Eletrônicos</button><button class="filter" data-category="Outros">Outros</button></div>
+<div class="grid" id="items-grid"></div><div class="empty-state" id="empty-state"><div class="empty-icon">⌂</div><h3>Ainda não tem nada por aqui.</h3><p>Seu primeiro anúncio pode começar uma nova história.</p><a href="#anunciar">Adicionar um item ↗</a></div></section>
+<section class="form-section" id="anunciar"><div class="form-intro"><p class="eyebrow">É RÁPIDO E FÁCIL</p><h2>Uma coisa sua,<br><em>um começo novo.</em></h2><p>Conte um pouco sobre o item e adicione fotos para ele encontrar a próxima casa.</p><div class="steps"><span>01</span> Detalhes <hr><span>02</span> Fotos <hr><span>03</span> Anunciado!</div></div>
+<form id="listing-form" class="listing-form"><div class="form-title"><h3>Novo anúncio</h3><span>* obrigatório</span></div>
+<label>Nome do item <b>*</b><input name="title" required maxlength="70" placeholder="Ex.: Poltrona de madeira"></label>
+<div class="two-cols"><label>Preço (R$) <b>*</b><input name="price" type="number" min="0" step="0.01" required placeholder="0,00"></label><label>Categoria <b>*</b><select name="category" required><option value="">Selecione</option><option>Móveis</option><option>Decoração</option><option>Eletrônicos</option><option>Outros</option></select></label></div>
+<label>Descrição e especificações <b>*</b><textarea name="description" required maxlength="500" rows="4" placeholder="Estado de conservação, medidas, material..."></textarea></label>
+<label>Como falar com você <b>*</b><input name="contact" required maxlength="100" placeholder="WhatsApp, e-mail ou Instagram"></label>
+<label class="upload" for="photos"><span class="upload-icon">＋</span><strong>Escolher fotos</strong><span>Até 5 imagens · JPG, PNG ou WebP</span><input id="photos" type="file" accept="image/*" multiple></label><div id="photo-preview" class="photo-preview"></div>
+<button class="submit-button" type="submit">Publicar anúncio <span>↗</span></button><p class="local-note">Os anúncios ficam salvos neste navegador.</p></form></section>
+</main><footer><a class="brand" href="#"><span class="brand-mark">D</span> desapega <span>de casa</span></a><p>O que circula, transforma. <span>✳</span></p><a class="back-top" href="#">Voltar ao topo ↑</a></footer><script src="app.js"></script></body></html>
