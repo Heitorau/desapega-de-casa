@@ -8,8 +8,8 @@ O site usa o Apps Script em `app.js` para listar e publicar anúncios para todos
 
 1. Abra a planilha Google usada para os anúncios e entre em **Extensões → Apps Script**.
 2. No editor do Apps Script, abra **Configurações do projeto** e habilite a exibição do arquivo de manifesto `appsscript.json`.
-3. Substitua `Code.gs` pelo conteúdo de [apps-script/Code.gs](apps-script/Code.gs) e o manifesto pelo [apps-script/appsscript.json](apps-script/appsscript.json).
-4. Salve. No menu de funções, escolha `autorizarPermissoes` e clique em **Executar**. Aceite as permissões para a planilha e o Google Drive. Isso é necessário para o script criar a pasta e armazenar as fotos. Depois execute `doGet` para criar/atualizar a aba “Anúncios”.
+3. Substitua `Code.gs` pelo conteúdo de [apps-script/Code.gs](apps-script/Code.gs) e o manifesto pelo [apps-script/appsscript.json](apps-script/appsscript.json). Esse manifesto deixa o Apps Script detectar automaticamente os escopos usados pelo código.
+4. Salve. No menu de funções, escolha `autorizarPermissoes` e clique em **Executar**. Na tela do Google, aceite o acesso à planilha e ao Drive. Apenas colar o manifesto não autoriza o acesso. Isso é necessário para o script criar a pasta e armazenar as fotos. Depois execute `doGet` para criar/atualizar a aba “Anúncios”.
 5. Abra **Implantar → Gerenciar implantações**, clique no lápis, escolha **Nova versão** e implante como aplicativo da web executado como você, com acesso público.
 6. Mantenha a URL /exec cadastrada em `app.js`. Se o Google mostrar uma URL diferente, atualize a constante `API_URL`.
 
