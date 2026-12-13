@@ -1,67 +1,51 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbxIJgSE_oXZGb6zzDgdWVQInEeL-gioPnMyu93f4xNk7LLh-M6kKOBbMG7k-pqgw3gzaw/exec';
-const OWNER_KEY = 'desapega-owner-codes-v1';
+const OWNER_KEY = 'desapega-supabase-owner-codes-v1';
+const BUCKET = 'listing-photos';
 const PHOTO_LIMIT = 10;
 let listings = [];
 let photos = [];
 let category = 'Todos';
 let busy = false;
+let db = null;
 
 function readOwnerCodes() {
   try { return JSON.parse(localStorage.getItem(OWNER_KEY) || '{}'); }
   catch { return {}; }
 }
-function saveOwnerCodes(codes) {
-  localStorage.setItem(OWNER_KEY, JSON.stringify(codes));
-}
+function saveOwnerCodes(codes) { localStorage.setItem(OWNER_KEY, JSON.stringify(codes)); }
 function safe(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function money(n) {
-  return Number(n).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-}
-function isAvailable(item) { return item.status ? item.status === 'disponível' : !item.sold && item.active !== false; }
-function isPaused(item) { return item.status ? item.status === 'pausado' : item.active === false && !item.sold; }
-function isSold(item) { return item.status ? item.status === 'esgotado' : !!item.sold; }
-function normalize(item) {
-  return {
-    id: String(item.id || ''),
-    title: String(item.nome ?? item.title ?? ''),
-    description: String(item.descricao ?? item.description ?? ''),
-    price: Number(item.preco ?? item.price ?? 0),
-    contact: String(item.whatsapp ?? item.contact ?? ''),
-    photos: Array.isArray(item.fotos) ? item.fotos : (Array.isArray(item.photos) ? item.photos : []),
-    category: String(item.categoria ?? item.category ?? 'Outros'),
-    status: String(item.status || 'disponível'),
-    createdAt: item.criadoEm || item.createdAt || ''
-  };
-}
-async function apiGet() {
-  const response = await fetch(API_URL, {cache:'no-store'});
-  if (!response.ok) throw new Error('O Apps Script respondeu com erro HTTP ' + response.status);
-  const data = await response.json();
-  if (!data.ok) throw new Error(data.erro || 'Não foi possível carregar os anúncios.');
-  return (data.anuncios || []).map(normalize);
-}
-async function apiPost(data) {
-  const response = await fetch(API_URL, {
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify(data)
-  });
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.erro || 'Não foi possível salvar a alteração.');
-  return result;
+function money(n) { return Number(n).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function isAvailable(item) { return item.status === 'disponível'; }
+function isPaused(item) { return item.status === 'pausado'; }
+function isSold(item) { return item.status === 'esgotado'; }
+function getClient() {
+  if (db) return db;
+  if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
+    throw new Error('Falta configurar a chave anon/public do Supabase em supabase-config.js.');
+  }
+  db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  return db;
 }
 async function refreshListings() {
   const empty = document.querySelector('#empty-state');
   empty.hidden = true;
   try {
-    listings = await apiGet();
+    const client = getClient();
+    const {data, error} = await client.from('listings')
+      .select('id,name,description,price,whatsapp,category,photos,status,created_at')
+      .order('created_at', {ascending:false});
+    if (error) throw error;
+    listings = (data || []).map(row => ({
+      id:String(row.id), title:String(row.name), description:String(row.description),
+      price:Number(row.price), contact:String(row.whatsapp), category:String(row.category || 'Outros'),
+      photos:Array.isArray(row.photos) ? row.photos : [], status:String(row.status), createdAt:row.created_at
+    }));
     render();
   } catch (error) {
     empty.hidden = false;
     empty.querySelector('h3').textContent = 'Não foi possível carregar os anúncios.';
-    empty.querySelector('p').textContent = error.message + ' Atualize a página ou confira a publicação do Apps Script.';
+    empty.querySelector('p').textContent = error.message || 'Confira a configuração do Supabase.';
     document.querySelector('#items-grid').innerHTML = '';
     document.querySelector('#item-count').textContent = '—';
   }
@@ -81,13 +65,16 @@ function render() {
   document.querySelector('#item-count').textContent = available.length + ' ' + (available.length === 1 ? 'item' : 'itens');
   document.querySelector('#empty-state').hidden = shown.length > 0;
   document.querySelector('#items-grid').innerHTML = shown.map(x => {
-    const photo = x.photos[0];
-    const image = photo ? '<img src="' + safe(photo) + '" alt="' + safe(x.title) + '">' : '<div class="card-placeholder">⌂</div>';
-    return '<article class="card"><div class="card-image">' + image + '<span class="category-pill">' + safe(x.category) + '</span>' +
+    const image = x.photos[0]
+      ? '<img src="' + safe(x.photos[0]) + '" alt="' + safe(x.title) + '">'
+      : '<div class="card-placeholder">⌂</div>';
+    return '<article class="card"><div class="card-image">' + image +
+      '<span class="category-pill">' + safe(x.category) + '</span>' +
       (x.photos.length > 1 ? '<span class="category-pill" style="left:auto;right:12px">' + x.photos.length + ' fotos</span>' : '') +
-      '</div><div class="card-body"><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' + safe(x.description) +
-      '</p><div class="card-bottom"><span class="price">' + money(x.price) + '</span><a class="contact" target="_blank" rel="noopener" href="' +
-      contactLink(x.contact, x) + '">Tenho interesse ↗</a></div></div></article>';
+      '</div><div class="card-body"><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
+      safe(x.description) + '</p><div class="card-bottom"><span class="price">' + money(x.price) +
+      '</span><a class="contact" target="_blank" rel="noopener" href="' + contactLink(x.contact, x) +
+      '">Tenho interesse ↗</a></div></div></article>';
   }).join('');
   renderSellerListings();
 }
@@ -100,12 +87,13 @@ function renderSellerListings() {
   list.innerHTML = mine.map(item => {
     const sold = isSold(item), paused = isPaused(item);
     const status = sold ? 'Esgotado' : paused ? 'Pausado' : 'À venda';
-    const action = sold ? 'available' : paused ? 'available' : 'paused';
-    const label = sold ? 'Reativar anúncio' : paused ? 'Colocar no ar' : 'Tirar do ar';
-    return '<article class="seller-item"><div class="seller-item-info"><h3>' + safe(item.title) + '</h3><span class="seller-status ' +
-      (sold ? 'sold' : paused ? 'paused' : 'for-sale') + '">' + status + '</span><strong>' + money(item.price) +
-      '</strong></div><div class="seller-actions"><button type="button" data-action="' + action + '" data-id="' + safe(item.id) + '">' + label +
-      '</button>' + (!sold ? '<button type="button" data-action="sold" data-id="' + safe(item.id) + '">Marcar como esgotado</button>' : '') +
+    const action = paused || sold ? 'available' : 'paused';
+    const label = paused || sold ? 'Colocar no ar' : 'Tirar do ar';
+    return '<article class="seller-item"><div class="seller-item-info"><h3>' + safe(item.title) +
+      '</h3><span class="seller-status ' + (sold ? 'sold' : paused ? 'paused' : 'for-sale') + '">' + status +
+      '</span><strong>' + money(item.price) + '</strong></div><div class="seller-actions"><button type="button" data-action="' +
+      action + '" data-id="' + safe(item.id) + '">' + label + '</button>' +
+      (!sold ? '<button type="button" data-action="sold" data-id="' + safe(item.id) + '">Marcar como esgotado</button>' : '') +
       '<button class="remove-listing" type="button" data-action="remove" data-id="' + safe(item.id) + '">Excluir</button></div></article>';
   }).join('');
 }
@@ -126,9 +114,7 @@ document.querySelectorAll('[data-open-tab]').forEach(b => b.addEventListener('cl
 }));
 document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', () => {
   document.querySelector('.filter.active')?.classList.remove('active');
-  b.classList.add('active');
-  category = b.dataset.category;
-  render();
+  b.classList.add('active'); category = b.dataset.category; render();
 }));
 document.querySelector('#seller-items').addEventListener('click', async e => {
   const button = e.target.closest('[data-action]');
@@ -137,19 +123,20 @@ document.querySelector('#seller-items').addEventListener('click', async e => {
   if (!item) return;
   const action = button.dataset.action;
   if (action === 'remove' && !confirm('Excluir permanentemente o anúncio de "' + item.title + '"?')) return;
-  const codes = readOwnerCodes();
+  const token = readOwnerCodes()[item.id];
   busy = true; button.disabled = true;
   try {
+    const {error} = await getClient().rpc('manage_listing', {
+      p_id:item.id, p_token:token, p_action:action === 'remove' ? 'remover' : 'status',
+      p_status:action === 'sold' ? 'esgotado' : action === 'paused' ? 'pausado' : 'disponível'
+    });
+    if (error) throw error;
     if (action === 'remove') {
-      await apiPost({acao:'remover', id:item.id, segredo:codes[item.id]});
-      delete codes[item.id]; saveOwnerCodes(codes);
-    } else {
-      const status = action === 'sold' ? 'esgotado' : action === 'paused' ? 'pausado' : 'disponível';
-      await apiPost({acao:'alterarStatus', id:item.id, status, segredo:codes[item.id]});
+      const codes = readOwnerCodes(); delete codes[item.id]; saveOwnerCodes(codes);
     }
     await refreshListings();
   } catch (error) {
-    alert(error.message);
+    alert('Não foi possível alterar o anúncio: ' + (error.message || error));
     button.disabled = false;
   } finally { busy = false; }
 });
@@ -161,13 +148,13 @@ function compressPhoto(file) {
       const image = new Image();
       image.onerror = () => reject(new Error('Imagem inválida'));
       image.onload = () => {
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+        const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
         const context = canvas.getContext('2d');
         context.fillStyle = '#fff'; context.fillRect(0,0,canvas.width,canvas.height);
         context.drawImage(image,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg',0.72));
+        resolve(canvas.toDataURL('image/jpeg',0.68));
       };
       image.src = reader.result;
     };
@@ -184,7 +171,8 @@ document.querySelector('#photos').addEventListener('change', async e => {
 });
 function preview() {
   document.querySelector('#photo-preview').innerHTML = photos.map((src,i) =>
-    '<div class="preview-wrap"><img src="' + src + '" alt="Foto ' + (i+1) + '"><button type="button" data-remove="' + i + '" aria-label="Remover foto">×</button></div>'
+    '<div class="preview-wrap"><img src="' + src + '" alt="Foto ' + (i+1) +
+    '"><button type="button" data-remove="' + i + '" aria-label="Remover foto">×</button></div>'
   ).join('');
 }
 document.querySelector('#photo-preview').addEventListener('click', e => {
@@ -192,35 +180,52 @@ document.querySelector('#photo-preview').addEventListener('click', e => {
   if (!b) return;
   photos.splice(Number(b.dataset.remove),1); preview();
 });
+async function uploadPhoto(dataUrl) {
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+  const path = crypto.randomUUID() + '.jpg';
+  const {error} = await getClient().storage.from(BUCKET).upload(path, blob, {
+    contentType:'image/jpeg', cacheControl:'3600', upsert:false
+  });
+  if (error) throw error;
+  const {data} = getClient().storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
 document.querySelector('#listing-form').addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
-  if (photos.length > PHOTO_LIMIT) return alert('O limite é 10 fotos.');
   const form = e.currentTarget, data = new FormData(form);
   const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2,'0')).join('');
   const submit = form.querySelector('[type=submit]');
-  busy = true; submit.disabled = true; submit.textContent = 'Publicando…';
+  busy = true; submit.disabled = true; submit.textContent = 'Enviando fotos…';
   try {
-    const result = await apiPost({
-      acao:'publicar',
-      nome:String(data.get('title')).trim(),
-      descricao:String(data.get('description')).trim(),
-      preco:Number(data.get('price')),
-      whatsapp:String(data.get('contact')).replace(/\D/g,''),
-      fotos:photos,
-      categoria:String(data.get('category')),
-      segredo:secret
+    const photoUrls = [];
+    for (const photo of photos) photoUrls.push(await uploadPhoto(photo));
+    submit.textContent = 'Publicando anúncio…';
+    const {data: id, error} = await getClient().rpc('create_listing', {
+      p_name:String(data.get('title')).trim(),
+      p_description:String(data.get('description')).trim(),
+      p_price:Number(data.get('price')),
+      p_whatsapp:String(data.get('contact')).replace(/\D/g,''),
+      p_category:String(data.get('category')),
+      p_photos:photoUrls,
+      p_token:secret
     });
-    const codes = readOwnerCodes(); codes[result.id] = secret; saveOwnerCodes(codes);
+    if (error) throw error;
+    const codes = readOwnerCodes(); codes[id] = secret;
+    try { saveOwnerCodes(codes); }
+    catch {
+      alert('Anúncio publicado. Anote este código para poder gerenciá-lo: ' + secret);
+    }
     form.reset(); photos = []; preview(); category = 'Todos';
     document.querySelector('.filter.active')?.classList.remove('active');
     document.querySelector('[data-category="Todos"]').classList.add('active');
     await refreshListings();
     switchTab('vendas');
     document.querySelector('#meus-anuncios').scrollIntoView({behavior:'smooth'});
-    alert('Anúncio publicado! Guarde um backup do navegador: o código de gerenciamento fica salvo apenas neste aparelho.');
+    alert('Anúncio publicado para todos!');
   } catch (error) {
-    alert('Não foi possível publicar: ' + error.message);
+    alert('Não foi possível publicar: ' + (error.message || error));
   } finally {
     busy = false; submit.disabled = false; submit.innerHTML = 'Publicar anúncio <span>↗</span>';
   }
