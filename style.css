@@ -14,3 +14,10 @@
 .photo-prev{left:10px}.photo-next{right:10px}
 .photo-count{position:absolute;right:10px;bottom:10px;z-index:2;padding:5px 9px;border-radius:99px;background:#232820b8;color:#fff;font-size:10px;font-weight:700;line-height:1.2}
 @media(max-width:600px){.photo-nav{width:46px;height:46px;font-size:30px}.photo-prev{left:8px}.photo-next{right:8px}}
+
+/* Galeria também na aba Minhas vendas */
+.seller-gallery{flex:0 0 132px;min-width:0}
+.seller-card-image{height:96px;border-radius:4px}
+.seller-card-image .photo-nav{width:32px;height:32px;font-size:22px}
+.seller-card-image .photo-count{right:6px;bottom:6px;font-size:9px}
+@media(max-width:700px){.seller-gallery{width:100%;flex:0 0 auto}.seller-card-image{height:190px}.seller-card-image .photo-nav{width:44px;height:44px;font-size:28px}}
