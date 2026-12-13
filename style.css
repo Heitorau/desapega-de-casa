@@ -21,3 +21,5 @@
 .seller-card-image .photo-nav{width:32px;height:32px;font-size:22px}
 .seller-card-image .photo-count{right:6px;bottom:6px;font-size:9px}
 @media(max-width:700px){.seller-gallery{width:100%;flex:0 0 auto}.seller-card-image{height:190px}.seller-card-image .photo-nav{width:44px;height:44px;font-size:28px}}
+
+.photo-selection-count{margin:6px 0 12px;text-align:center;color:var(--muted);font-size:10px}
