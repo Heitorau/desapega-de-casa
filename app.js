@@ -60,29 +60,34 @@ function contactLink(value, item) {
   }
   return '#';
 }
+function photoGalleryMarkup(item, extraClass) {
+  const count = item.photos.length;
+  const index = count ? ((photoIndexes[item.id] || 0) % count) : 0;
+  const image = count
+    ? '<img src="' + safe(item.photos[index]) + '" alt="' + safe(item.title) + ' — foto ' + (index + 1) + '">'
+    : '<div class="card-placeholder">⌂</div>';
+  const controls = count > 1
+    ? '<button class="photo-nav photo-prev" type="button" data-photo-id="' + safe(item.id) + '" data-photo-step="-1" aria-label="Foto anterior de ' + safe(item.title) + '">‹</button>' +
+      '<button class="photo-nav photo-next" type="button" data-photo-id="' + safe(item.id) + '" data-photo-step="1" aria-label="Próxima foto de ' + safe(item.title) + '">›</button>'
+    : '';
+  const counter = count
+    ? '<span class="photo-count">' + (index + 1) + ' / ' + count + '</span>'
+    : '';
+  return '<div class="card-image ' + (extraClass || '') + '">' + image + controls + counter + '</div>';
+}
 function render() {
   const available = listings.filter(isAvailable);
   const shown = available.filter(x => category === 'Todos' || x.category === category);
   document.querySelector('#item-count').textContent = available.length + ' ' + (available.length === 1 ? 'item' : 'itens');
   document.querySelector('#empty-state').hidden = shown.length > 0;
-  document.querySelector('#items-grid').innerHTML = shown.map(x => {
-    const count = x.photos.length;
-    const index = count ? ((photoIndexes[x.id] || 0) % count) : 0;
-    const image = count
-      ? '<img src="' + safe(x.photos[index]) + '" alt="' + safe(x.title) + ' — foto ' + (index + 1) + '">'
-      : '<div class="card-placeholder">⌂</div>';
-    const gallery = count > 1
-      ? '<button class="photo-nav photo-prev" type="button" data-photo-id="' + safe(x.id) + '" data-photo-step="-1" aria-label="Foto anterior de ' + safe(x.title) + '">‹</button>' +
-        '<button class="photo-nav photo-next" type="button" data-photo-id="' + safe(x.id) + '" data-photo-step="1" aria-label="Próxima foto de ' + safe(x.title) + '">›</button>' +
-        '<span class="photo-count">' + (index + 1) + ' / ' + count + '</span>'
-      : '';
-    return '<article class="card"><div class="card-image">' + image +
-      '<span class="category-pill">' + safe(x.category) + '</span>' + gallery +
-      '</div><div class="card-body"><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
+  document.querySelector('#items-grid').innerHTML = shown.map(x =>
+    '<article class="card">' + photoGalleryMarkup(x, '') +
+      '<div class="card-body"><span class="category-pill card-category">' + safe(x.category) +
+      '</span><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
       safe(x.description) + '</p><div class="card-bottom"><span class="price">' + money(x.price) +
       '</span><a class="contact" target="_blank" rel="noopener" href="' + contactLink(x.contact, x) +
-      '">Tenho interesse ↗</a></div></div></article>';
-  }).join('');
+      '">Tenho interesse ↗</a></div></div></article>'
+  ).join('');
   renderSellerListings();
 }
 function renderSellerListings() {
@@ -96,7 +101,8 @@ function renderSellerListings() {
     const status = sold ? 'Esgotado' : paused ? 'Pausado' : 'À venda';
     const action = paused || sold ? 'available' : 'paused';
     const label = paused || sold ? 'Colocar no ar' : 'Tirar do ar';
-    return '<article class="seller-item"><div class="seller-item-info"><h3>' + safe(item.title) +
+    return '<article class="seller-item"><div class="seller-gallery">' + photoGalleryMarkup(item, 'seller-card-image') +
+      '</div><div class="seller-item-info"><h3>' + safe(item.title) +
       '</h3><span class="seller-status ' + (sold ? 'sold' : paused ? 'paused' : 'for-sale') + '">' + status +
       '</span><strong>' + money(item.price) + '</strong></div><div class="seller-actions"><button type="button" data-action="' +
       action + '" data-id="' + safe(item.id) + '">' + label + '</button>' +
@@ -123,7 +129,7 @@ document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', ()
   document.querySelector('.filter.active')?.classList.remove('active');
   b.classList.add('active'); category = b.dataset.category; render();
 }));
-document.querySelector('#items-grid').addEventListener('click', e => {
+function stepPhoto(e) {
   const button = e.target.closest('[data-photo-step]');
   if (!button) return;
   const item = listings.find(x => x.id === button.dataset.photoId);
@@ -131,7 +137,9 @@ document.querySelector('#items-grid').addEventListener('click', e => {
   const current = photoIndexes[item.id] || 0;
   photoIndexes[item.id] = (current + Number(button.dataset.photoStep) + item.photos.length) % item.photos.length;
   render();
-});
+}
+document.querySelector('#items-grid').addEventListener('click', stepPhoto);
+document.querySelector('#seller-items').addEventListener('click', stepPhoto);
 document.querySelector('#seller-items').addEventListener('click', async e => {
   const button = e.target.closest('[data-action]');
   if (!button || busy) return;
