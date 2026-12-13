@@ -73,7 +73,8 @@ function photoGalleryMarkup(item, extraClass) {
   const counter = count
     ? '<span class="photo-count">' + (index + 1) + ' / ' + count + '</span>'
     : '';
-  return '<div class="card-image ' + (extraClass || '') + '">' + image + controls + counter + '</div>';
+  const category = extraClass === 'seller-card-image' ? '' : '<span class="category-pill">' + safe(item.category) + '</span>';
+  return '<div class="card-image ' + (extraClass || '') + '">' + image + category + controls + counter + '</div>';
 }
 function render() {
   const available = listings.filter(isAvailable);
@@ -82,8 +83,7 @@ function render() {
   document.querySelector('#empty-state').hidden = shown.length > 0;
   document.querySelector('#items-grid').innerHTML = shown.map(x =>
     '<article class="card">' + photoGalleryMarkup(x, '') +
-      '<div class="card-body"><span class="category-pill card-category">' + safe(x.category) +
-      '</span><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
+      '<div class="card-body"><h3 class="card-title">' + safe(x.title) + '</h3><p class="card-description">' +
       safe(x.description) + '</p><div class="card-bottom"><span class="price">' + money(x.price) +
       '</span><a class="contact" target="_blank" rel="noopener" href="' + contactLink(x.contact, x) +
       '">Tenho interesse ↗</a></div></div></article>'
