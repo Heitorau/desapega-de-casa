@@ -208,6 +208,7 @@ document.querySelector('#listing-form').addEventListener('submit', async e => {
       preco:Number(data.get('price')),
       whatsapp:String(data.get('contact')).replace(/\D/g,''),
       fotos:photos,
+      categoria:String(data.get('category')),
       segredo:secret
     });
     const codes = readOwnerCodes(); codes[result.id] = secret; saveOwnerCodes(codes);
